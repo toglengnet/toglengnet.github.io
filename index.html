@@ -511,6 +511,19 @@
     </div>
   </div>
 
+  <!-- Modal Pilihan Cetak -->
+  <div id="printModal" class="modal-backdrop">
+    <div class="modal">
+      <strong id="printModalTitle" style="font-size:16px;">Cetak / Kirim PDF</strong>
+      <div class="muted-small">Kirim sebagai PDF ke aplikasi lain (printer Bluetooth, WhatsApp, dll) atau cetak langsung via sistem iOS:</div>
+      <button id="btnSharePdf" class="btn-primary" type="button" style="margin-top:0;">Kirim PDF ke Aplikasi Lain</button>
+      <button id="btnSystemPrint" class="btn-outline" type="button" style="margin-top:0;">Cetak Sistem iOS / Simpan PDF</button>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="btnClosePrintModal" class="btn-secondary" type="button">Batal</button>
+      </div>
+    </div>
+  </div>
+
   <div id="printArea"></div>
   <div id="toast" class="toast"></div>
 
@@ -742,7 +755,7 @@
             </div>
           `;
           card.querySelector('[data-note]').onclick = () => openNoteModal(r);
-          card.querySelector('[data-print]').onclick = () => printReceipt(r);
+          card.querySelector('[data-print]').onclick = () => openPrintModal('receipt', r);
           listEl.appendChild(card);
         }
       }
@@ -913,6 +926,193 @@
       rec.start();
     }
 
+    let currentPrintTarget = { kind: 'daily', receipt: null };
+
+    function openPrintModal(kind, receipt = null) {
+      currentPrintTarget = { kind, receipt };
+      document.getElementById('printModalTitle').textContent = kind === 'receipt' ? 'Cetak / Kirim PDF Struk' : 'Cetak / Kirim PDF Laporan';
+      document.getElementById('printModal').classList.add('open');
+    }
+
+    function loadImg(src) {
+      return new Promise((resolve) => {
+        if (!src) { resolve(null); return; }
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function buildSingleImagePdfBlob(jpegDataUrl, pageW, pageH) {
+      const b64 = jpegDataUrl.split(',')[1];
+      const bin = atob(b64);
+      const imgBytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) imgBytes[i] = bin.charCodeAt(i);
+
+      const enc = new TextEncoder();
+      const chunks = [];
+      const offsets = [0];
+      let len = 0;
+      const pushStr = (s) => { const b = enc.encode(s); chunks.push(b); len += b.length; };
+      const pushBytes = (b) => { chunks.push(b); len += b.length; };
+
+      pushStr('%PDF-1.4\n');
+      offsets.push(len);
+      pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+      offsets.push(len);
+      pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+      offsets.push(len);
+      pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+
+      // Extract JPEG pixel dimensions from canvas known values passed via globals or encode 576px
+      offsets.push(len);
+      pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${lastCanvasW} /Height ${lastCanvasH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`);
+      pushBytes(imgBytes);
+      pushStr('\nendstream\nendobj\n');
+
+      const content = `q\n${pageW} 0 0 ${pageH} 0 0 cm\n/Im0 Do\nQ\n`;
+      offsets.push(len);
+      pushStr(`5 0 obj\n<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
+
+      const xrefPos = len;
+      pushStr('xref\n0 6\n0000000000 65535 f \n');
+      for (let i = 1; i <= 5; i++) {
+        pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+      }
+      pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+      return new Blob(chunks, { type: 'application/pdf' });
+    }
+
+    let lastCanvasW = 576;
+    let lastCanvasH = 800;
+
+    async function shareCurrentAsPdf() {
+      const logoImg = await loadImg(storeProfile.logoDataUrl);
+      const canvas = document.createElement('canvas');
+      const W = 576;
+      const pad = 28;
+      let lines = [];
+
+      if (currentPrintTarget.kind === 'receipt' && currentPrintTarget.receipt) {
+        const r = currentPrintTarget.receipt;
+        const total = r.items.reduce((a, b) => a + b.quantity * b.unitPrice, 0);
+        const qtySum = r.items.reduce((a, b) => a + b.quantity, 0);
+        lines.push({ text: (storeProfile.storeName || 'TOKO SAYA').toUpperCase(), font: 'bold 28px monospace', align: 'center', h: 36 });
+        lines.push({ text: r.type === 'SALE' ? 'STRUK PENJUALAN' : 'NOTA PEMBELIAN', font: 'bold 20px monospace', align: 'center', h: 28 });
+        lines.push({ text: `${formatDateId(r.dateKey)} • ${formatTime(r.timestampMillis)}`, font: '18px monospace', align: 'center', h: 28 });
+        lines.push({ hr: true, h: 16 });
+        for (const it of r.items) {
+          lines.push({ text: it.itemName, font: 'bold 22px monospace', align: 'left', h: 28 });
+          lines.push({ left: `${it.quantity} x ${formatRp(it.unitPrice)}`, right: formatRp(it.quantity * it.unitPrice), font: '20px monospace', h: 30 });
+        }
+        lines.push({ hr: true, h: 16 });
+        lines.push({ left: `TOTAL (${qtySum} item)`, right: formatRp(total), font: 'bold 23px monospace', h: 34 });
+        if (r.note) lines.push({ text: `Catatan: ${r.note}`, font: '18px monospace', align: 'left', h: 28 });
+        lines.push({ text: 'Terima kasih', font: '18px monospace', align: 'center', h: 34 });
+      } else {
+        const dayItems = allSales.filter((s) => s.dateKey === selectedDateKey);
+        const receipts = groupReceipts(dayItems);
+        const sRev = dayItems.filter((s) => s.type === 'SALE').reduce((a, b) => a + b.quantity * b.unitPrice, 0);
+        const pExp = dayItems.filter((s) => s.type === 'PURCHASE').reduce((a, b) => a + b.quantity * b.unitPrice, 0);
+        lines.push({ text: `${storeProfile.storeName || 'Toko Saya'} - Laporan`, font: 'bold 24px sans-serif', align: 'left', h: 32 });
+        lines.push({ text: formatDateId(selectedDateKey), font: '18px sans-serif', align: 'left', h: 26 });
+        lines.push({ hr: true, h: 16 });
+        lines.push({ left: 'Penjualan', right: formatRp(sRev), font: '20px sans-serif', h: 28 });
+        lines.push({ left: 'Pembelian', right: formatRp(pExp), font: '20px sans-serif', h: 28 });
+        lines.push({ left: 'Selisih / Laba', right: formatRp(sRev - pExp), font: 'bold 21px sans-serif', h: 30 });
+        lines.push({ hr: true, h: 16 });
+        for (const r of receipts) {
+          const tot = r.items.reduce((a, b) => a + b.quantity * b.unitPrice, 0);
+          lines.push({ left: `${r.type === 'SALE' ? 'Jual' : 'Beli'} ${formatTime(r.timestampMillis)}`, right: formatRp(tot), font: 'bold 19px sans-serif', h: 26 });
+          for (const it of r.items) {
+            lines.push({ left: `• ${it.itemName} (${it.quantity}x)`, right: formatRp(it.quantity * it.unitPrice), font: '18px sans-serif', h: 24 });
+          }
+          if (r.note) lines.push({ text: `  Catatan: ${r.note}`, font: 'italic 16px sans-serif', align: 'left', h: 22 });
+        }
+      }
+
+      const logoSize = logoImg ? 96 : 0;
+      const totalH = Math.max(420, pad * 2 + (logoSize ? logoSize + 18 : 0) + lines.reduce((a, b) => a + b.h, 0) + 20);
+      canvas.width = W;
+      canvas.height = totalH;
+      lastCanvasW = W;
+      lastCanvasH = totalH;
+
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, W, totalH);
+      ctx.fillStyle = '#000000';
+      ctx.strokeStyle = '#444444';
+
+      let y = pad;
+      if (logoImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(W / 2, y + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(logoImg, (W - logoSize) / 2, y, logoSize, logoSize);
+        ctx.restore();
+        y += logoSize + 24;
+      } else {
+        y += 16;
+      }
+
+      for (const ln of lines) {
+        if (ln.hr) {
+          ctx.beginPath();
+          ctx.setLineDash([6, 4]);
+          ctx.moveTo(pad, y);
+          ctx.lineTo(W - pad, y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          y += ln.h;
+          continue;
+        }
+        ctx.font = ln.font;
+        if (ln.left !== undefined) {
+          ctx.textAlign = 'left';
+          ctx.fillText(ln.left, pad, y);
+          ctx.textAlign = 'right';
+          ctx.fillText(ln.right, W - pad, y);
+        } else {
+          ctx.textAlign = ln.align || 'left';
+          const x = ln.align === 'center' ? W / 2 : pad;
+          ctx.fillText(ln.text, x, y);
+        }
+        y += ln.h;
+      }
+
+      const pageW = 164; // 58mm thermal width in pt (or scaled proportionally)
+      const pageH = Math.round((totalH / W) * pageW);
+      const jpegUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const pdfBlob = buildSingleImagePdfBlob(jpegUrl, pageW, pageH);
+      const fileName = currentPrintTarget.kind === 'receipt' ? `struk_${selectedDateKey}.pdf` : `laporan_${selectedDateKey}.pdf`;
+      const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+      document.getElementById('printModal').classList.remove('open');
+
+      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+        try {
+          await navigator.share({ files: [pdfFile], title: fileName });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      // Fallback: download PDF to Files app
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('PDF diunduh — buka lewat File untuk dibagikan');
+    }
+
     function printReceipt(receipt) {
       const logo = storeProfile.logoDataUrl ? `<div style="text-align:center;margin-bottom:6px;"><img src="${storeProfile.logoDataUrl}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;" /></div>` : '';
       const total = receipt.items.reduce((a, b) => a + b.quantity * b.unitPrice, 0);
@@ -1047,8 +1247,18 @@
     document.getElementById('btnClearDraft').onclick = () => { draftItems = []; renderDraft(); };
     document.getElementById('btnSave').onclick = saveTransaction;
     document.getElementById('btnVoice').onclick = startVoice;
-    document.getElementById('btnPrintDailyHeader').onclick = printDailyReport;
-    document.getElementById('btnPrintDailyCard').onclick = printDailyReport;
+    document.getElementById('btnPrintDailyHeader').onclick = () => openPrintModal('daily');
+    document.getElementById('btnPrintDailyCard').onclick = () => openPrintModal('daily');
+    document.getElementById('btnClosePrintModal').onclick = () => document.getElementById('printModal').classList.remove('open');
+    document.getElementById('btnSharePdf').onclick = shareCurrentAsPdf;
+    document.getElementById('btnSystemPrint').onclick = () => {
+      document.getElementById('printModal').classList.remove('open');
+      if (currentPrintTarget.kind === 'receipt' && currentPrintTarget.receipt) {
+        printReceipt(currentPrintTarget.receipt);
+      } else {
+        printDailyReport();
+      }
+    };
 
     document.getElementById('storeHeaderBtn').onclick = openStoreModal;
     document.getElementById('btnStoreSettings').onclick = openStoreModal;
