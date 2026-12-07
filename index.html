@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Toko Saya" />
+  <meta name="theme-color" content="#0F766E" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-180.png" />
+  <title>Catatan Penjualan iOS</title>
+  <style>
+    :root {
+      --primary: #0F766E;
+      --primary-dark: #134E4A;
+      --primary-light: #CCFBF1;
+      --secondary: #D97706;
+      --secondary-bg: #FEF3C7;
+      --secondary-fg: #78350F;
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-var: #F1F5F9;
+      --text: #0F172A;
+      --text-muted: #475569;
+      --error: #DC2626;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .store-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .store-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: rgba(255,255,255,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .store-logo img { width: 100%; height: 100%; object-fit: cover; }
+    header h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: calc(56px + env(safe-area-inset-top));
+      z-index: 19;
+    }
+    .tab {
+      flex: 1;
+      padding: 12px 8px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-muted);
+      border: none;
+      background: transparent;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    main { padding: 14px; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 15px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    .summary-card { background: var(--primary-light); color: var(--primary-dark); }
+    .recap-total-card { background: var(--secondary-bg); color: var(--secondary-fg); }
+    .date-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .icon-btn {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(19, 78, 74, 0.1);
+      color: var(--primary-dark);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .date-title { text-align: center; flex: 1; }
+    .date-title strong { display: block; font-size: 14px; }
+    .date-title small { font-size: 11px; color: var(--primary); font-weight: 600; }
+    .divider { height: 1px; background: rgba(19, 78, 74, 0.15); margin: 10px 0; }
+    .summary-grid { display: flex; justify-content: space-between; gap: 10px; }
+    .big-amount { font-size: 24px; font-weight: 800; margin: 2px 0; }
+    .mid-amount { font-size: 16px; font-weight: 700; }
+    .muted-small { font-size: 12px; opacity: 0.85; }
+    .form-title { font-size: 15px; font-weight: 700; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+    .chip-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .chip {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .chip.active-sale { background: var(--primary-light); color: var(--primary-dark); border-color: var(--primary); }
+    .chip.active-purchase { background: var(--secondary-bg); color: var(--secondary-fg); border-color: var(--secondary); }
+    .filter-row { display: flex; gap: 8px; margin-top: 6px; }
+    .filter-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .filter-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+    input[type="text"], input[type="number"], input[type="date"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      font-family: inherit;
+    }
+    input:focus, textarea:focus { border-color: var(--primary); }
+    .row { display: flex; gap: 10px; align-items: flex-end; }
+    .qty-box { display: flex; align-items: center; gap: 4px; }
+    .qty-btn {
+      width: 36px; height: 40px;
+      border-radius: 10px;
+      border: none;
+      background: var(--surface-var);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qty-input { text-align: center; width: 54px !important; padding: 10px 4px !important; }
+    .subtotal-box {
+      background: var(--surface-var);
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    .subtotal-box strong { color: var(--primary); font-size: 15px; }
+    .draft-box {
+      background: var(--surface-var);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .draft-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+    .error-msg { color: var(--error); font-size: 13px; margin-top: 8px; }
+    .btn-primary {
+      width: 100%;
+      margin-top: 10px;
+      padding: 13px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary.purchase { background: var(--secondary); }
+    .btn-outline {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid var(--primary);
+      background: transparent;
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .list-header { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+    .list-header h2 { margin: 0; font-size: 16px; }
+    .receipt-card {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .receipt-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge.sale { background: var(--primary-light); color: var(--primary-dark); }
+    .badge.purchase { background: var(--secondary-bg); color: var(--secondary-fg); }
+    .receipt-item-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+    .note-box {
+      background: var(--surface-var);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .empty {
+      background: var(--surface-var);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .recap-item {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.06);
+      cursor: pointer;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 18px;
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .toast {
+      position: fixed;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1E293B;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 70;
+    }
+    .toast.show { opacity: 1; }
+    #printArea { display: none; }
+    @media print {
+      body > *:not(#printArea) { display: none !important; }
+      #printArea {
+        display: block !important;
+        padding: 8px;
+        font-family: monospace, sans-serif;
+        color: #000;
+      }
+      @page { size: 105mm 148mm; margin: 5mm; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div id="storeHeaderBtn" class="store-brand">
+      <div id="headerLogo" class="store-logo">T</div>
+      <h1 id="headerStoreName">Toko Saya</h1>
+    </div>
+    <div class="header-actions">
+      <button id="btnToday" class="btn-ghost" style="display:none;">Hari Ini</button>
+      <button id="btnStoreSettings" class="btn-ghost">Toko</button>
+      <button id="btnPrintDailyHeader" class="btn-ghost">Cetak</button>
+      <input id="datePicker" type="date" style="width:auto;padding:5px 6px;font-size:12px;border-radius:8px;border:none;" />
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button id="tabDaily" class="tab active">Input &amp; Harian</button>
+    <button id="tabRecap" class="tab">Daftar Per Hari</button>
+  </div>
+
+  <main id="viewDaily">
+    <div class="card summary-card">
+      <div class="date-nav">
+        <button id="btnPrevDay" class="icon-btn" aria-label="Hari sebelumnya">&#8249;</button>
+        <div class="date-title">
+          <strong id="selectedDateLabel"></strong>
+          <small id="todayBadge"></small>
+        </div>
+        <button id="btnNextDay" class="icon-btn" aria-label="Hari berikutnya">&#8250;</button>
+      </div>
+      <div class="divider"></div>
+      <div class="summary-grid">
+        <div>
+          <div class="muted-small">Penjualan</div>
+          <div id="daySalesRevenue" class="mid-amount">Rp 0</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="muted-small">Pembelian Barang</div>
+          <div id="dayPurchaseExpense" class="mid-amount" style="color:var(--secondary);">Rp 0</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px;">
+        <div>
+          <div class="muted-small">Selisih / Laba Hari Ini</div>
+          <div id="dayNetProfit" class="big-amount">Rp 0</div>
+          <div id="dayTotalMeta" class="muted-small">0 nota • 0 item tercatat</div>
+        </div>
+        <button id="btnPrintDailyCard" class="btn-secondary">Cetak</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-title">
+        <span id="formHeading">Input Multi Barang &amp; Harga</span>
+        <button id="btnVoice" class="btn-secondary" type="button">Suara</button>
+      </div>
+
+      <div class="chip-row">
+        <button id="typeSale" class="chip active-sale" type="button">Penjualan</button>
+        <button id="typePurchase" class="chip" type="button">Pembelian Barang</button>
+      </div>
+
+      <div>
+        <label id="labelName" for="inputName">Nama Barang / Penjualan</label>
+        <input id="inputName" type="text" placeholder="Contoh: Pisang Goreng, Es Teh" autocomplete="off" />
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <div>
+          <label for="inputQty">Jumlah</label>
+          <div class="qty-box">
+            <button id="btnQtyMinus" class="qty-btn" type="button">-</button>
+            <input id="inputQty" class="qty-input" type="number" inputmode="numeric" value="1" min="1" />
+            <button id="btnQtyPlus" class="qty-btn" type="button">+</button>
+          </div>
+        </div>
+        <div style="flex:1;">
+          <label id="labelPrice" for="inputPrice">Harga Satuan (Rp)</label>
+          <input id="inputPrice" type="number" inputmode="numeric" placeholder="5000" min="1" />
+        </div>
+      </div>
+
+      <div id="subtotalBox" class="subtotal-box" style="display:none;">
+        <span id="subtotalText">Subtotal</span>
+        <strong id="subtotalValue">Rp 0</strong>
+      </div>
+
+      <button id="btnAddDraft" class="btn-outline" type="button">+ Tambah ke Daftar Barang</button>
+
+      <div id="draftBox" class="draft-box" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong id="draftCountTitle" style="font-size:13px;">Daftar Barang</strong>
+          <button id="btnClearDraft" type="button" style="border:none;background:transparent;color:var(--error);font-size:12px;font-weight:600;cursor:pointer;">Kosongkan</button>
+        </div>
+        <div id="draftList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        <div class="divider" style="margin:4px 0;"></div>
+        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;">
+          <span>Total Daftar</span>
+          <span id="draftTotalValue" style="color:var(--primary);">Rp 0</span>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label for="inputNote">Catatan Tambahan (Opsional)</label>
+        <input id="inputNote" type="text" placeholder="Contoh: Lunas / Bayar QRIS / Keterangan" />
+      </div>
+
+      <div id="formError" class="error-msg" style="display:none;"></div>
+
+      <button id="btnSave" class="btn-primary" type="button">Simpan Penjualan</button>
+    </div>
+
+    <div class="list-header">
+      <h2>Daftar Transaksi Hari Ini</h2>
+      <span id="dayCountLabel" class="muted-small" style="color:var(--text-muted);">0 nota</span>
+    </div>
+    <div class="filter-row">
+      <button id="filterAll" class="filter-chip active" type="button">Semua</button>
+      <button id="filterSale" class="filter-chip" type="button">Penjualan</button>
+      <button id="filterPurchase" class="filter-chip" type="button">Pembelian</button>
+    </div>
+    <div id="salesListContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </main>
+
+  <main id="viewRecap" style="display:none;">
+    <div class="card recap-total-card">
+      <div class="muted-small">Rekap Semua Hari</div>
+      <div id="allNetProfit" class="big-amount">Rp 0</div>
+      <div id="allSalesPurchase" class="muted-small" style="font-weight:600;">Penjualan: Rp 0 • Pembelian: Rp 0</div>
+      <div id="allTotalMeta" class="muted-small">0 hari tercatat • 0 item</div>
+    </div>
+    <div id="recapListContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </main>
+
+  <!-- Modal Pengaturan Toko -->
+  <div id="storeModal" class="modal-backdrop">
+    <div class="modal">
+      <strong style="font-size:16px;">Pengaturan Nama &amp; Logo Toko</strong>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="modalLogoPreview" class="store-logo" style="width:56px;height:56px;background:var(--primary);color:#fff;font-size:20px;">T</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <input id="inputLogoFile" type="file" accept="image/*" style="font-size:12px;border:none;padding:0;" />
+          <button id="btnRemoveLogo" class="btn-secondary" type="button" style="color:var(--error);">Hapus Logo</button>
+        </div>
+      </div>
+      <div>
+        <label for="inputStoreName">Nama Toko</label>
+        <input id="inputStoreName" type="text" placeholder="Contoh: Toko Anda Jaya" />
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button id="btnCloseStoreModal" class="btn-secondary" type="button">Batal</button>
+        <button id="btnSaveStore" class="btn-primary" type="button" style="margin-top:0;width:auto;padding:10px 18px;">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Catatan Transaksi -->
+  <div id="noteModal" class="modal-backdrop">
+    <div class="modal">
+      <strong style="font-size:16px;">Catatan Transaksi</strong>
+      <div class="muted-small">Transaksi tidak dapat dihapus. Anda dapat menambahkan catatan keterangan:</div>
+      <textarea id="inputModalNote" rows="3" placeholder="Contoh: Lunas / Titip bayar / Koreksi"></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button id="btnCloseNoteModal" class="btn-secondary" type="button">Batal</button>
+        <button id="btnSaveNoteModal" class="btn-primary" type="button" style="margin-top:0;width:auto;padding:10px 18px;">Simpan Catatan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="printArea"></div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'catatan_penjualan_v2';
+    const STORE_KEY = 'catatan_toko_v1';
+
+    let allSales = loadSales();
+    let storeProfile = loadStore();
+    let selectedDateKey = todayKey();
+    let selectedType = 'SALE';
+    let listFilter = 'ALL';
+    let draftItems = [];
+    let noteTargetReceiptId = null;
+    let tempLogoDataUrl = storeProfile.logoDataUrl;
+
+    function loadSales() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('catatan_penjualan_v1');
+        const list = raw ? JSON.parse(raw) : [];
+        return list.map((s) => ({
+          ...s,
+          type: s.type || 'SALE',
+          receiptId: s.receiptId || s.id,
+          note: s.note || ''
+        }));
+      } catch {
+        return [];
+      }
+    }
+
+    function saveSales() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(allSales));
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        return raw ? JSON.parse(raw) : { storeName: 'Toko Saya', logoDataUrl: null };
+      } catch {
+        return { storeName: 'Toko Saya', logoDataUrl: null };
+      }
+    }
+
+    function saveStore() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(storeProfile));
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function shiftKey(dateKey, delta) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + delta);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDateId(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function formatTime(ts) {
+      return new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatRp(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function groupReceipts(items) {
+      const map = {};
+      for (const s of items) {
+        const rid = s.receiptId || s.id;
+        if (!map[rid]) {
+          map[rid] = { receiptId: rid, dateKey: s.dateKey, type: s.type || 'SALE', timestampMillis: s.timestampMillis, items: [], note: s.note || '' };
+        }
+        map[rid].items.push(s);
+        if (s.note) map[rid].note = s.note;
+      }
+      return Object.values(map).sort((a, b) => b.timestampMillis - a.timestampMillis);
+    }
+
+    function renderStoreHeader() {
+      document.getElementById('headerStoreName').textContent = storeProfile.storeName || 'Toko Saya';
+      document.title = storeProfile.storeName || 'Catatan Penjualan';
+      const logoEl = document.getElementById('headerLogo');
+      if (storeProfile.logoDataUrl) {
+        logoEl.innerHTML = `<img src="${storeProfile.logoDataUrl}" alt="Logo" />`;
+      } else {
+        logoEl.textContent = (storeProfile.storeName || 'T').trim().charAt(0).toUpperCase();
+      }
+    }
+
+    function updateTypeUi() {
+      const isPurchase = selectedType === 'PURCHASE';
+      document.getElementById('typeSale').className = 'chip' + (!isPurchase ? ' active-sale' : '');
+      document.getElementById('typePurchase').className = 'chip' + (isPurchase ? ' active-purchase' : '');
+      document.getElementById('labelName').textContent = isPurchase ? 'Nama Barang Dibeli' : 'Nama Barang / Penjualan';
+      document.getElementById('labelPrice').textContent = isPurchase ? 'Harga Beli (Rp)' : 'Harga Satuan (Rp)';
+      const saveBtn = document.getElementById('btnSave');
+      saveBtn.className = 'btn-primary' + (isPurchase ? ' purchase' : '');
+      if (draftItems.length > 0) {
+        const extra = (document.getElementById('inputName').value.trim() && document.getElementById('inputPrice').value.trim()) ? 1 : 0;
+        saveBtn.textContent = `Selesai & Simpan (${draftItems.length + extra} Barang)`;
+      } else {
+        saveBtn.textContent = isPurchase ? 'Simpan Pembelian' : 'Simpan Penjualan';
+      }
+    }
+
+    function updateSubtotal() {
+      const qty = parseInt(document.getElementById('inputQty').value, 10) || 0;
+      const price = parseInt(document.getElementById('inputPrice').value, 10) || 0;
+      const box = document.getElementById('subtotalBox');
+      if (qty > 0 && price > 0) {
+        box.style.display = 'flex';
+        document.getElementById('subtotalText').textContent = `Subtotal (${qty} x ${formatRp(price)})`;
+        document.getElementById('subtotalValue').textContent = formatRp(qty * price);
+      } else {
+        box.style.display = 'none';
+      }
+      updateTypeUi();
+    }
+
+    function renderDraft() {
+      const box = document.getElementById('draftBox');
+      const listEl = document.getElementById('draftList');
+      if (draftItems.length === 0) {
+        box.style.display = 'none';
+        updateTypeUi();
+        return;
+      }
+      box.style.display = 'flex';
+      document.getElementById('draftCountTitle').textContent = `Daftar Barang (${draftItems.length} item)`;
+      listEl.innerHTML = '';
+      let total = 0;
+      for (const d of draftItems) {
+        total += d.quantity * d.unitPrice;
+        const row = document.createElement('div');
+        row.className = 'draft-row';
+        row.innerHTML = `
+          <div><strong></strong><div class="muted-small">${d.quantity} x ${formatRp(d.unitPrice)}</div></div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <strong>${formatRp(d.quantity * d.unitPrice)}</strong>
+            <button type="button" data-rm="${d.tempId}" style="border:none;background:transparent;color:var(--error);font-weight:700;cursor:pointer;">✕</button>
+          </div>
+        `;
+        row.querySelector('strong').textContent = d.itemName;
+        row.querySelector('[data-rm]').onclick = () => {
+          draftItems = draftItems.filter((x) => x.tempId !== d.tempId);
+          renderDraft();
+        };
+        listEl.appendChild(row);
+      }
+      document.getElementById('draftTotalValue').textContent = formatRp(total);
+      updateTypeUi();
+    }
+
+    function render() {
+      renderStoreHeader();
+      updateTypeUi();
+      const today = todayKey();
+      document.getElementById('datePicker').value = selectedDateKey;
+      document.getElementById('btnToday').style.display = selectedDateKey !== today ? 'inline-block' : 'none';
+      document.getElementById('selectedDateLabel').textContent = formatDateId(selectedDateKey);
+      document.getElementById('todayBadge').textContent = selectedDateKey === today ? 'Hari Ini' : '';
+
+      const dayItems = allSales.filter((s) => s.dateKey === selectedDateKey);
+      const daySales = dayItems.filter((s) => s.type === 'SALE').reduce((sum, s) => sum + s.quantity * s.unitPrice, 0);
+      const dayPurchase = dayItems.filter((s) => s.type === 'PURCHASE').reduce((sum, s) => sum + s.quantity * s.unitPrice, 0);
+      const dayNet = daySales - dayPurchase;
+      const dayQty = dayItems.reduce((sum, s) => sum + s.quantity, 0);
+      const allReceipts = groupReceipts(dayItems);
+
+      document.getElementById('daySalesRevenue').textContent = formatRp(daySales);
+      document.getElementById('dayPurchaseExpense').textContent = formatRp(dayPurchase);
+      document.getElementById('dayNetProfit').textContent = formatRp(dayNet);
+      document.getElementById('dayTotalMeta').textContent = `${allReceipts.length} nota • ${dayQty} item tercatat`;
+
+      const filteredItems = listFilter === 'ALL' ? dayItems : dayItems.filter((s) => s.type === listFilter);
+      const filteredReceipts = groupReceipts(filteredItems);
+      document.getElementById('dayCountLabel').textContent = `${filteredReceipts.length} nota`;
+
+      const listEl = document.getElementById('salesListContainer');
+      listEl.innerHTML = '';
+      if (filteredReceipts.length === 0) {
+        listEl.innerHTML = `<div class="empty"><strong>Belum ada catatan</strong><br/>Tambahkan barang di form di atas untuk ${formatDateId(selectedDateKey)}.</div>`;
+      } else {
+        for (const r of filteredReceipts) {
+          const isPurchase = r.type === 'PURCHASE';
+          const total = r.items.reduce((sum, x) => sum + x.quantity * x.unitPrice, 0);
+          const card = document.createElement('div');
+          card.className = 'receipt-card';
+          const itemsHtml = r.items.map((it) => `
+            <div class="receipt-item-row">
+              <div><strong>${escapeHtml(it.itemName)}</strong><div class="muted-small">${it.quantity} x ${formatRp(it.unitPrice)}</div></div>
+              <strong>${formatRp(it.quantity * it.unitPrice)}</strong>
+            </div>
+          `).join('');
+          const noteHtml = r.note ? `<div class="note-box">Catatan: ${escapeHtml(r.note)}</div>` : '';
+          card.innerHTML = `
+            <div class="receipt-head">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="badge ${isPurchase ? 'purchase' : 'sale'}">${isPurchase ? 'Pembelian' : 'Penjualan'}</span>
+                <span class="muted-small">${formatTime(r.timestampMillis)} • ${r.items.length} barang</span>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn-secondary" data-note="${r.receiptId}">Catatan</button>
+                <button class="btn-secondary" data-print="${r.receiptId}">Cetak</button>
+              </div>
+            </div>
+            <div class="divider" style="margin:2px 0;"></div>
+            ${itemsHtml}
+            ${noteHtml}
+            <div class="divider" style="margin:2px 0;"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;">
+              <span>Total Nota</span>
+              <span style="color:${isPurchase ? 'var(--secondary)' : 'var(--primary)'};">${isPurchase ? '- ' : '+ '}${formatRp(total)}</span>
+            </div>
+          `;
+          card.querySelector('[data-note]').onclick = () => openNoteModal(r);
+          card.querySelector('[data-print]').onclick = () => printReceipt(r);
+          listEl.appendChild(card);
+        }
+      }
+
+      // Recap
+      const groups = {};
+      for (const s of allSales) {
+        if (!groups[s.dateKey]) groups[s.dateKey] = { dateKey: s.dateKey, items: [] };
+        groups[s.dateKey].items.push(s);
+      }
+      const summaries = Object.values(groups).sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+      const allSalesSum = allSales.filter((s) => s.type === 'SALE').reduce((sum, s) => sum + s.quantity * s.unitPrice, 0);
+      const allPurchSum = allSales.filter((s) => s.type === 'PURCHASE').reduce((sum, s) => sum + s.quantity * s.unitPrice, 0);
+      document.getElementById('allNetProfit').textContent = `Selisih: ${formatRp(allSalesSum - allPurchSum)}`;
+      document.getElementById('allSalesPurchase').textContent = `Penjualan: ${formatRp(allSalesSum)} • Pembelian: ${formatRp(allPurchSum)}`;
+      document.getElementById('allTotalMeta').textContent = `${summaries.length} hari tercatat • ${allSales.length} item`;
+
+      const recapEl = document.getElementById('recapListContainer');
+      recapEl.innerHTML = '';
+      if (summaries.length === 0) {
+        recapEl.innerHTML = `<div class="empty">Belum ada daftar catatan per hari.</div>`;
+      } else {
+        for (const g of summaries) {
+          const sRev = g.items.filter((x) => x.type === 'SALE').reduce((a, b) => a + b.quantity * b.unitPrice, 0);
+          const pExp = g.items.filter((x) => x.type === 'PURCHASE').reduce((a, b) => a + b.quantity * b.unitPrice, 0);
+          const net = sRev - pExp;
+          const row = document.createElement('div');
+          row.className = 'recap-item';
+          row.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${formatDateId(g.dateKey)}</strong>
+              <strong style="color:${net < 0 ? 'var(--error)' : 'var(--primary)'};">${formatRp(net)}</strong>
+            </div>
+            <div class="muted-small" style="margin-top:4px;">Jual: ${formatRp(sRev)} • Beli: ${formatRp(pExp)}</div>
+          `;
+          row.onclick = () => {
+            selectedDateKey = g.dateKey;
+            switchTab('daily');
+            render();
+          };
+          recapEl.appendChild(row);
+        }
+      }
+    }
+
+    function validateCurrent() {
+      const name = document.getElementById('inputName').value.trim();
+      const qty = parseInt(document.getElementById('inputQty').value, 10);
+      const price = parseInt(document.getElementById('inputPrice').value, 10);
+      const errEl = document.getElementById('formError');
+      if (!name) {
+        errEl.textContent = selectedType === 'SALE' ? 'Nama penjualan/barang wajib diisi.' : 'Nama barang yang dibeli wajib diisi.';
+        errEl.style.display = 'block';
+        return null;
+      }
+      if (!qty || qty <= 0) {
+        errEl.textContent = 'Jumlah harus lebih dari 0.';
+        errEl.style.display = 'block';
+        return null;
+      }
+      if (!price || price <= 0) {
+        errEl.textContent = 'Harga harus lebih dari 0.';
+        errEl.style.display = 'block';
+        return null;
+      }
+      errEl.style.display = 'none';
+      return { tempId: String(Date.now()) + Math.random(), itemName: name, quantity: qty, unitPrice: price };
+    }
+
+    function addToDraft() {
+      const valid = validateCurrent();
+      if (!valid) return;
+      draftItems.push(valid);
+      document.getElementById('inputName').value = '';
+      document.getElementById('inputQty').value = '1';
+      document.getElementById('inputPrice').value = '';
+      updateSubtotal();
+      renderDraft();
+    }
+
+    function saveTransaction() {
+      const pending = [...draftItems];
+      const hasInput = document.getElementById('inputName').value.trim() || document.getElementById('inputPrice').value.trim();
+      if (pending.length === 0 || hasInput) {
+        const cur = validateCurrent();
+        if (!cur) return;
+        pending.push(cur);
+      }
+      const rid = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+      const now = Date.now();
+      const note = document.getElementById('inputNote').value.trim();
+      for (const item of pending) {
+        allSales.push({
+          id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
+          receiptId: rid,
+          dateKey: selectedDateKey,
+          type: selectedType,
+          itemName: item.itemName,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          note,
+          timestampMillis: now
+        });
+      }
+      saveSales();
+      draftItems = [];
+      document.getElementById('inputName').value = '';
+      document.getElementById('inputQty').value = '1';
+      document.getElementById('inputPrice').value = '';
+      document.getElementById('inputNote').value = '';
+      updateSubtotal();
+      renderDraft();
+      render();
+      showToast(`${pending.length} barang berhasil disimpan`);
+    }
+
+    function parseIndonesianVoice(text) {
+      let clean = text.toLowerCase().replace(/rp\.?\s*/g, ' ').replace(/(\d)[.,](\d{3})\b/g, '$1$2');
+      const tokens = clean.split(/\s+/).filter(Boolean);
+      const numWords = { satu:1, dua:2, tiga:3, empat:4, lima:5, enam:6, tujuh:7, delapan:8, sembilan:9, sepuluh:10, seribu:1000 };
+      const fillers = new Set(['harga', 'harganya', 'seharga', 'buah', 'pcs', 'bungkus', 'porsi', 'gelas', 'botol', 'kg']);
+      const nums = [];
+      const names = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        if (t === 'beli' || t === 'pembelian' || t === 'kulakan') { selectedType = 'PURCHASE'; continue; }
+        if (t === 'jual' || t === 'penjualan') { selectedType = 'SALE'; continue; }
+        if (fillers.has(t)) continue;
+        const m = t.match(/^(\d+)(ribu|rb)$/);
+        if (m) { nums.push(Number(m[1]) * 1000); continue; }
+        const val = /^\d+$/.test(t) ? Number(t) : numWords[t];
+        if (val !== undefined) {
+          const next = tokens[i + 1];
+          if (next === 'ribu' || next === 'rb') { i++; nums.push(val * 1000); }
+          else { nums.push(val); }
+          continue;
+        }
+        names.push(t.charAt(0).toUpperCase() + t.slice(1));
+      }
+      if (names.length) document.getElementById('inputName').value = names.join(' ');
+      if (nums.length >= 2) {
+        const a = nums[0], b = nums[1];
+        document.getElementById('inputQty').value = a <= b ? a : b;
+        document.getElementById('inputPrice').value = a <= b ? b : a;
+      } else if (nums.length === 1) {
+        if (nums[0] >= 100) document.getElementById('inputPrice').value = nums[0];
+        else document.getElementById('inputQty').value = nums[0];
+      }
+      updateSubtotal();
+    }
+
+    function startVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('Gunakan dikte keyboard iPhone (ikon mikrofon di keyboard)');
+        document.getElementById('inputName').focus();
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'id-ID';
+      rec.interimResults = false;
+      rec.onresult = (e) => {
+        const spoken = e.results[0][0].transcript;
+        parseIndonesianVoice(spoken);
+        showToast(`Suara: "${spoken}"`);
+      };
+      rec.onerror = () => showToast('Gagal membaca suara');
+      rec.start();
+    }
+
+    function printReceipt(receipt) {
+      const logo = storeProfile.logoDataUrl ? `<div style="text-align:center;margin-bottom:6px;"><img src="${storeProfile.logoDataUrl}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;" /></div>` : '';
+      const total = receipt.items.reduce((a, b) => a + b.quantity * b.unitPrice, 0);
+      const qtySum = receipt.items.reduce((a, b) => a + b.quantity, 0);
+      const rows = receipt.items.map((it) => `
+        <div style="margin:6px 0;">
+          <div style="font-weight:bold;font-size:16px;">${escapeHtml(it.itemName)}</div>
+          <div style="display:flex;justify-content:space-between;font-size:15px;">
+            <span>${it.quantity} x ${formatRp(it.unitPrice)}</span>
+            <strong>${formatRp(it.quantity * it.unitPrice)}</strong>
+          </div>
+        </div>
+      `).join('');
+      const note = receipt.note ? `<div style="margin-top:8px;font-size:14px;background:#f3f4f6;padding:6px;">Catatan: ${escapeHtml(receipt.note)}</div>` : '';
+      document.getElementById('printArea').innerHTML = `
+        ${logo}
+        <h2 style="text-align:center;margin:4px 0;font-size:22px;">${escapeHtml(storeProfile.storeName.toUpperCase())}</h2>
+        <div style="text-align:center;font-weight:bold;font-size:15px;">${receipt.type === 'SALE' ? 'STRUK PENJUALAN' : 'NOTA PEMBELIAN'}</div>
+        <div style="text-align:center;font-size:14px;margin-bottom:8px;">${formatDateId(receipt.dateKey)} • ${formatTime(receipt.timestampMillis)}</div>
+        <hr style="border:none;border-top:2px dashed #000;" />
+        ${rows}
+        <hr style="border:none;border-top:2px dashed #000;" />
+        <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:18px;margin-top:6px;">
+          <span>TOTAL (${qtySum} item)</span>
+          <span>${formatRp(total)}</span>
+        </div>
+        ${note}
+        <div style="text-align:center;font-size:14px;margin-top:14px;">Terima kasih</div>
+      `;
+      window.print();
+    }
+
+    function printDailyReport() {
+      const dayItems = allSales.filter((s) => s.dateKey === selectedDateKey);
+      const receipts = groupReceipts(dayItems);
+      const sRev = dayItems.filter((s) => s.type === 'SALE').reduce((a, b) => a + b.quantity * b.unitPrice, 0);
+      const pExp = dayItems.filter((s) => s.type === 'PURCHASE').reduce((a, b) => a + b.quantity * b.unitPrice, 0);
+      const logo = storeProfile.logoDataUrl ? `<img src="${storeProfile.logoDataUrl}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;" />` : '';
+      const blocks = receipts.map((r) => {
+        const tot = r.items.reduce((a, b) => a + b.quantity * b.unitPrice, 0);
+        const items = r.items.map((it) => `<div>• ${escapeHtml(it.itemName)} (${it.quantity}x) — ${formatRp(it.quantity * it.unitPrice)}</div>`).join('');
+        return `<div style="border:1px solid #ccc;padding:8px;margin:8px 0;border-radius:6px;">
+          <div style="display:flex;justify-content:space-between;font-weight:bold;">
+            <span>${r.type === 'SALE' ? 'Penjualan' : 'Pembelian'} • ${formatTime(r.timestampMillis)}</span>
+            <span>${formatRp(tot)}</span>
+          </div>
+          ${items}
+          ${r.note ? `<div style="font-size:12px;font-style:italic;margin-top:4px;">Catatan: ${escapeHtml(r.note)}</div>` : ''}
+        </div>`;
+      }).join('');
+      document.getElementById('printArea').innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          ${logo}
+          <div>
+            <h2 style="margin:0;font-size:18px;">${escapeHtml(storeProfile.storeName)} — Laporan Harian</h2>
+            <div style="font-size:13px;">${formatDateId(selectedDateKey)}</div>
+          </div>
+        </div>
+        <div style="background:#f3f4f6;padding:10px;border-radius:6px;margin-bottom:10px;font-size:14px;">
+          <div>Penjualan: <strong>${formatRp(sRev)}</strong></div>
+          <div>Pembelian: <strong>${formatRp(pExp)}</strong></div>
+          <div>Selisih / Laba: <strong>${formatRp(sRev - pExp)}</strong></div>
+        </div>
+        ${blocks || '<p>Belum ada transaksi.</p>'}
+      `;
+      window.print();
+    }
+
+    function openStoreModal() {
+      tempLogoDataUrl = storeProfile.logoDataUrl;
+      document.getElementById('inputStoreName').value = storeProfile.storeName;
+      renderModalLogo();
+      document.getElementById('storeModal').classList.add('open');
+    }
+
+    function renderModalLogo() {
+      const el = document.getElementById('modalLogoPreview');
+      if (tempLogoDataUrl) {
+        el.innerHTML = `<img src="${tempLogoDataUrl}" alt="Logo" />`;
+      } else {
+        el.textContent = (document.getElementById('inputStoreName').value || 'T').trim().charAt(0).toUpperCase();
+      }
+    }
+
+    function openNoteModal(receipt) {
+      noteTargetReceiptId = receipt.receiptId;
+      document.getElementById('inputModalNote').value = receipt.note || '';
+      document.getElementById('noteModal').classList.add('open');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function switchTab(tab) {
+      const isDaily = tab === 'daily';
+      document.getElementById('viewDaily').style.display = isDaily ? 'flex' : 'none';
+      document.getElementById('viewRecap').style.display = isDaily ? 'none' : 'flex';
+      document.getElementById('tabDaily').classList.toggle('active', isDaily);
+      document.getElementById('tabRecap').classList.toggle('active', !isDaily);
+    }
+
+    document.getElementById('tabDaily').onclick = () => switchTab('daily');
+    document.getElementById('tabRecap').onclick = () => switchTab('recap');
+    document.getElementById('typeSale').onclick = () => { selectedType = 'SALE'; updateTypeUi(); };
+    document.getElementById('typePurchase').onclick = () => { selectedType = 'PURCHASE'; updateTypeUi(); };
+    document.getElementById('filterAll').onclick = () => { listFilter = 'ALL'; setFilterActive('filterAll'); render(); };
+    document.getElementById('filterSale').onclick = () => { listFilter = 'SALE'; setFilterActive('filterSale'); render(); };
+    document.getElementById('filterPurchase').onclick = () => { listFilter = 'PURCHASE'; setFilterActive('filterPurchase'); render(); };
+    function setFilterActive(id) {
+      ['filterAll', 'filterSale', 'filterPurchase'].forEach((k) => document.getElementById(k).classList.toggle('active', k === id));
+    }
+
+    document.getElementById('btnPrevDay').onclick = () => { selectedDateKey = shiftKey(selectedDateKey, -1); render(); };
+    document.getElementById('btnNextDay').onclick = () => { selectedDateKey = shiftKey(selectedDateKey, 1); render(); };
+    document.getElementById('btnToday').onclick = () => { selectedDateKey = todayKey(); render(); };
+    document.getElementById('datePicker').onchange = (e) => { if (e.target.value) { selectedDateKey = e.target.value; render(); } };
+    document.getElementById('btnQtyMinus').onclick = () => {
+      const el = document.getElementById('inputQty');
+      el.value = Math.max(1, (parseInt(el.value, 10) || 1) - 1);
+      updateSubtotal();
+    };
+    document.getElementById('btnQtyPlus').onclick = () => {
+      const el = document.getElementById('inputQty');
+      el.value = (parseInt(el.value, 10) || 1) + 1;
+      updateSubtotal();
+    };
+    document.getElementById('inputName').oninput = updateTypeUi;
+    document.getElementById('inputQty').oninput = updateSubtotal;
+    document.getElementById('inputPrice').oninput = updateSubtotal;
+    document.getElementById('btnAddDraft').onclick = addToDraft;
+    document.getElementById('btnClearDraft').onclick = () => { draftItems = []; renderDraft(); };
+    document.getElementById('btnSave').onclick = saveTransaction;
+    document.getElementById('btnVoice').onclick = startVoice;
+    document.getElementById('btnPrintDailyHeader').onclick = printDailyReport;
+    document.getElementById('btnPrintDailyCard').onclick = printDailyReport;
+
+    document.getElementById('storeHeaderBtn').onclick = openStoreModal;
+    document.getElementById('btnStoreSettings').onclick = openStoreModal;
+    document.getElementById('btnCloseStoreModal').onclick = () => document.getElementById('storeModal').classList.remove('open');
+    document.getElementById('btnRemoveLogo').onclick = () => { tempLogoDataUrl = null; renderModalLogo(); };
+    document.getElementById('inputLogoFile').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { tempLogoDataUrl = reader.result; renderModalLogo(); };
+      reader.readAsDataURL(file);
+    };
+    document.getElementById('btnSaveStore').onclick = () => {
+      storeProfile = {
+        storeName: document.getElementById('inputStoreName').value.trim() || 'Toko Saya',
+        logoDataUrl: tempLogoDataUrl
+      };
+      saveStore();
+      document.getElementById('storeModal').classList.remove('open');
+      renderStoreHeader();
+      showToast('Profil toko diperbarui');
+    };
+
+    document.getElementById('btnCloseNoteModal').onclick = () => document.getElementById('noteModal').classList.remove('open');
+    document.getElementById('btnSaveNoteModal').onclick = () => {
+      const text = document.getElementById('inputModalNote').value.trim();
+      allSales = allSales.map((s) => ((s.receiptId || s.id) === noteTargetReceiptId ? { ...s, note: text } : s));
+      saveSales();
+      document.getElementById('noteModal').classList.remove('open');
+      render();
+      showToast('Catatan disimpan');
+    };
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    render();
+  </script>
+</body>
+</html>

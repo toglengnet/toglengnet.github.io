@@ -1,0 +1,24 @@
+{
+  "name": "Catatan Penjualan",
+  "short_name": "Penjualan",
+  "description": "Aplikasi input manual penjualan dan harga yang tersimpan menjadi daftar penjualan per hari.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0F766E",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
